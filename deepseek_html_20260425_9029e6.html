@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnimaClaw — AI Animal Animation Studio</title>
+    <style>
+        :root {
+            --gopher-blue: #00ADD8;
+            --gopher-blue-dark: #0088b0;
+            --gopher-blue-light: #7dd8f0;
+            --gopher-cyan: #00d8c8;
+            --bg-dark: #0a0f14;
+            --bg-card: #111820;
+            --bg-card-hover: #161e28;
+            --text-primary: #e8edf2;
+            --text-secondary: #a0b4c4;
+            --text-muted: #6b7d8e;
+            --border-subtle: #1e2a36;
+            --border-glow: #00ADD833;
+            --gradient-hero: radial-gradient(ellipse 80% 60% at 50% -10%, #00ADD822 0%, transparent 60%),
+                radial-gradient(ellipse 40% 50% at 80% 80%, #00d8c815 0%, transparent 50%);
+            --shadow-glow: 0 0 60px #00ADD820, 0 0 120px #00ADD810;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-smooth: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            background-size: 200px 200px;
+        }
+
+        .grid-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(0, 173, 216, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 173, 216, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 70%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 70%);
+        }
+
+        .particles-container {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--gopher-blue);
+            animation: floatUp linear infinite;
+            opacity: 0;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            30% {
+                opacity: 0.3;
+            }
+            70% {
+                opacity: 0.1;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 1rem 2rem;
+            transition: var(--transition-smooth);
+        }
+        .nav.scrolled {
+            background: rgba(10, 15, 20, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-subtle);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+        .nav-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 1.35rem;
+            letter-spacing: -0.01em;
+            z-index: 1001;
+        }
+        .nav-logo svg {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            list-style: none;
+        }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            position: relative;
+            letter-spacing: 0.01em;
+        }
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--gopher-blue);
+            border-radius: 2px;
+            transition: var(--transition-fast);
+        }
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        .nav-cta {
+            background: var(--gopher-blue);
+            color: #000 !important;
+            padding: 0.55rem 1.4rem;
+            border-radius: 50px;
+            font-weight: 600 !important;
+            transition: var(--transition-fast);
+            letter-spacing: 0.01em;
+            font-size: 0.85rem !important;
+            white-space: nowrap;
+        }
+        .nav-cta:hover {
+            background: #00c8f0;
+            box-shadow: 0 0 30px #00ADD840;
+            transform: translateY(-1px);
+        }
+        .nav-cta::after {
+            display: none !important;
+        }
+        .nav-mobile-toggle {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            z-index: 1001;
+            padding: 0.5rem;
+        }
+        .nav-mobile-toggle span {
+            display: block;
+            width: 26px;
+            height: 2px;
+            background: var(--text-primary);
+            margin: 6px 0;
+            border-radius: 2px;
+            transition: var(--transition-fast);
+        }
+        .nav-mobile-toggle.active span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 6px);
+        }
+        .nav-mobile-toggle.active span:nth-child(2) {
+            opacity: 0;
+        }
+        .nav-mobile-toggle.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(5px, -6px);
+        }
+
+        /* Sections */
+        .section {
+            position: relative;
+            z-index: 2;
+            padding: 6rem 2rem;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding-top: 5rem;
+            position: relative;
+            z-index: 2;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--gradient-hero);
+            pointer-events: none;
+            z-index: -1;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 50px;
+            padding: 0.45rem 1.2rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            animation: fadeInUp 0.7s ease-out;
+            letter-spacing: 0.02em;
+        }
+        .hero-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gopher-blue);
+            animation: pulse-dot 2s ease-in-out infinite;
+            box-shadow: 0 0 10px var(--gopher-blue);
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                box-shadow: 0 0 8px var(--gopher-blue);
+            }
+            50% {
+                box-shadow: 0 0 20px var(--gopher-blue), 0 0 40px var(--gopher-blue);
+            }
+        }
+        .hero h1 {
+            font-size: clamp(2.8rem, 7vw, 5.5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.08;
+            margin-bottom: 1.2rem;
+            animation: fadeInUp 0.7s ease-out 0.1s both;
+        }
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--gopher-blue) 0%, #00e0c0 60%, #00f0d0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 620px;
+            margin: 0 auto 2.5rem;
+            animation: fadeInUp 0.7s ease-out 0.2s both;
+            letter-spacing: 0.01em;
+            line-height: 1.7;
+        }
+        .hero-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.7s ease-out 0.3s both;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.85rem 2rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: var(--transition-fast);
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: var(--gopher-blue);
+            color: #000;
+            box-shadow: 0 4px 24px #00ADD830;
+        }
+        .btn-primary:hover {
+            background: #00c8f0;
+            box-shadow: 0 6px 36px #00ADD850;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1.5px solid var(--border-subtle);
+        }
+        .btn-secondary:hover {
+            border-color: var(--gopher-blue);
+            background: #00ADD810;
+            box-shadow: 0 0 30px #00ADD815;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Animal strip (small icons) */
+        .animal-strip {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-top: 3rem;
+            animation: fadeInUp 0.7s ease-out 0.4s both;
+        }
+        .animal-icon-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem 1.8rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            transition: var(--transition-smooth);
+            cursor: default;
+            min-width: 90px;
+        }
+        .animal-icon-card:hover {
+            border-color: var(--gopher-blue);
+            box-shadow: 0 8px 40px #00ADD815;
+            transform: translateY(-4px);
+            background: var(--bg-card-hover);
+        }
+        .animal-icon-card svg {
+            width: 48px;
+            height: 48px;
+            transition: var(--transition-smooth);
+        }
+        .animal-icon-card:hover svg {
+            transform: scale(1.15);
+        }
+        .animal-icon-card span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        /* Features grid */
+        .section-label {
+            text-align: center;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--gopher-blue);
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+        }
+        .section-title {
+            text-align: center;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            max-width: 550px;
+            margin: 0 auto 3.5rem;
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            transition: var(--transition-smooth);
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gopher-blue), transparent);
+            opacity: 0;
+            transition: var(--transition-smooth);
+        }
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+        .feature-card:hover {
+            border-color: #00ADD840;
+            box-shadow: 0 12px 50px #00ADD810;
+            transform: translateY(-3px);
+            background: var(--bg-card-hover);
+        }
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: var(--radius-md);
+            background: #00ADD815;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.2rem;
+        }
+        .feature-icon svg {
+            width: 26px;
+            height: 26px;
+        }
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.01em;
+        }
+        .feature-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.65;
+        }
+
+        /* ── Central Butterfly Showcase ── */
+        .showcase-area {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 3rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-glow);
+        }
+        .showcase-area::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 50% 40% at 50% 50%, #00ADD812 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .butterfly-central {
+            position: relative;
+            z-index: 1;
+            display: inline-block;
+            animation: floatButterfly 6s ease-in-out infinite;
+        }
+        .butterfly-central svg {
+            width: 200px;
+            height: 200px;
+            filter: drop-shadow(0 0 40px #00ADD850);
+            transition: transform 0.4s ease;
+        }
+        .butterfly-central:hover svg {
+            transform: scale(1.08);
+            filter: drop-shadow(0 0 70px #00ADD8);
+        }
+        @keyframes floatButterfly {
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+            25% {
+                transform: translateY(-12px) rotate(1deg);
+            }
+            75% {
+                transform: translateY(8px) rotate(-1deg);
+            }
+        }
+
+        /* CTA Section */
+        .cta-section {
+            text-align: center;
+            padding: 5rem 2rem;
+            position: relative;
+            z-index: 2;
+        }
+        .cta-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 3.5rem 2rem;
+            max-width: 700px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-glow);
+        }
+        .cta-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 50% at 50% 50%, #00ADD810 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .cta-card h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+        .cta-card p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 1;
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+        .cta-card .btn {
+            position: relative;
+            z-index: 1;
+            font-size: 1rem;
+            padding: 0.95rem 2.5rem;
+        }
+
+        /* Footer */
+        .footer {
+            border-top: 1px solid var(--border-subtle);
+            padding: 3rem 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            position: relative;
+            z-index: 2;
+            letter-spacing: 0.02em;
+        }
+        .footer a {
+            color: var(--gopher-blue);
+            text-decoration: none;
+        }
+        .footer a:hover {
+            color: #00c8f0;
+        }
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 280px;
+                height: 100vh;
+                flex-direction: column;
+                background: rgba(10, 15, 20, 0.97);
+                backdrop-filter: blur(30px);
+                -webkit-backdrop-filter: blur(30px);
+                padding: 6rem 2rem 2rem;
+                gap: 1.5rem;
+                transition: var(--transition-smooth);
+                border-left: 1px solid var(--border-subtle);
+                align-items: flex-start;
+            }
+            .nav-links.open {
+                right: 0;
+            }
+            .nav-links a {
+                font-size: 1.1rem;
+            }
+            .nav-mobile-toggle {
+                display: block;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            .section {
+                padding: 4rem 1.2rem;
+            }
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            .butterfly-central svg {
+                width: 140px;
+                height: 140px;
+            }
+            .animal-strip {
+                gap: 0.8rem;
+            }
+            .animal-icon-card {
+                padding: 1rem;
+                min-width: 70px;
+            }
+            .animal-icon-card svg {
+                width: 34px;
+                height: 34px;
+            }
+        }
+        @media (max-width: 480px) {
+            .hero-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+            .showcase-area {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Grid background -->
+    <div class="grid-bg" aria-hidden="true"></div>
+
+    <!-- Floating particles -->
+    <div class="particles-container" id="particles" aria-hidden="true"></div>
+
+    <!-- Navigation -->
+    <nav class="nav" id="navbar">
+        <div class="nav-inner">
+            <a href="#" class="nav-logo">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="24" cy="24" r="22" stroke="#00ADD8" stroke-width="2.5" fill="none"/>
+                    <circle cx="24" cy="24" r="16" fill="#00ADD820" stroke="#00ADD8" stroke-width="1.5"/>
+                    <ellipse cx="24" cy="30" rx="8" ry="6" fill="#00ADD8" opacity="0.7"/>
+                    <circle cx="18" cy="24" r="3.5" fill="#00ADD8"/>
+                    <circle cx="24" cy="21" r="3.5" fill="#00ADD8"/>
+                    <circle cx="30" cy="24" r="3.5" fill="#00ADD8"/>
+                    <circle cx="21" cy="20" r="2.5" fill="#00d8c8"/>
+                    <circle cx="27" cy="20" r="2.5" fill="#00d8c8"/>
+                    <circle cx="24" cy="17" r="2.5" fill="#00d8c8"/>
+                    <circle cx="24" cy="24" r="6" fill="white" opacity="0.25"/>
+                </svg>
+                AnimaClaw
+            </a>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#showcase">Showcase</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#cta" class="nav-cta">Start Free</a></li>
+            </ul>
+            <button class="nav-mobile-toggle" id="mobileToggle" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero section">
+        <div>
+            <div class="hero-badge">
+                <span class="dot"></span> Now in Public Beta — v2.4
+            </div>
+            <h1>
+                Bring <span class="highlight">Animals to Life</span><br>with AI Animation
+            </h1>
+            <p>
+                AnimaClaw uses cutting-edge generative AI to transform static animal sketches
+                into fluid, natural motion. From a fluttering butterfly to a galloping horse — animate
+                any creature in seconds.
+            </p>
+            <div class="hero-actions">
+                <a href="#cta" class="btn btn-primary">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Try AnimaClaw Free
+                </a>
+                <a href="#showcase" class="btn btn-secondary">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                    Watch Demo
+                </a>
+            </div>
+            <!-- Animal icon strip -->
+            <div class="animal-strip">
+                <div class="animal-icon-card" title="Dog">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="24" cy="28" rx="14" ry="10" fill="#00ADD830" stroke="#00ADD8" stroke-width="2"/>
+                        <circle cx="24" cy="22" r="10" fill="#00ADD820" stroke="#00ADD8" stroke-width="2"/>
+                        <ellipse cx="21" cy="20" rx="3" ry="3.5" fill="#00ADD8"/>
+                        <ellipse cx="27" cy="20" rx="3" ry="3.5" fill="#00ADD8"/>
+                        <circle cx="22" cy="19" r="1.5" fill="white"/>
+                        <circle cx="28" cy="19" r="1.5" fill="white"/>
+                        <ellipse cx="24" cy="25" rx="3" ry="2" fill="#004455"/>
+                        <path d="M24 14 Q28 8 32 12" stroke="#00ADD8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                        <path d="M24 14 Q20 8 16 12" stroke="#00ADD8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <span>Dog</span>
+                </div>
+                <div class="animal-icon-card" title="Cat">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="24" cy="26" rx="13" ry="11" fill="#00ADD830" stroke="#00ADD8" stroke-width="2"/>
+                        <circle cx="24" cy="20" r="9" fill="#00ADD820" stroke="#00ADD8" stroke-width="2"/>
+                        <path d="M17 10 L21 18" stroke="#00ADD8" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M31 10 L27 18" stroke="#00ADD8" stroke-width="2" stroke-linecap="round"/>
+                        <ellipse cx="21" cy="18" rx="2.5" ry="3" fill="#00ADD8"/>
+                        <ellipse cx="27" cy="18" rx="2.5" ry="3" fill="#00ADD8"/>
+                        <circle cx="21.5" cy="17.5" r="1.2" fill="white"/>
+                        <circle cx="27.5" cy="17.5" r="1.2" fill="white"/>
+                        <ellipse cx="24" cy="23" rx="2" ry="1.2" fill="#004455"/>
+                        <path d="M19 33 Q24 36 29 33" stroke="#00ADD8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <span>Cat</span>
+                </div>
+                <div class="animal-icon-card" title="Bird">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="26" cy="24" rx="12" ry="9" fill="#00ADD830" stroke="#00ADD8" stroke-width="2" transform="rotate(-15 26 24)"/>
+                        <path d="M14 28 Q8 12 24 12 Q36 8 38 16" stroke="#00ADD8" stroke-width="2" fill="#00ADD820"/>
+                        <circle cx="36" cy="14" r="3" fill="#00ADD8"/>
+                        <circle cx="37" cy="13" r="1" fill="white"/>
+                        <path d="M26 18 L38 10" stroke="#00ADD8" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M30 22 L40 16" stroke="#00ADD8" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+                    </svg>
+                    <span>Bird</span>
+                </div>
+                <div class="animal-icon-card" title="Horse">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="26" cy="22" rx="10" ry="14" fill="#00ADD830" stroke="#00ADD8" stroke-width="2" transform="rotate(10 26 22)"/>
+                        <path d="M12 24 Q18 4 28 10" stroke="#00ADD8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <circle cx="28" cy="9" r="4" fill="#00ADD8"/>
+                        <circle cx="29" cy="8" r="1.5" fill="white"/>
+                        <path d="M30 14 L36 8" stroke="#00ADD8" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M16 30 L12 40 M20 32 L18 42" stroke="#00ADD8" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Horse</span>
+                </div>
+                <div class="animal-icon-card" title="Dolphin">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="24" cy="28" rx="16" ry="8" fill="#00ADD830" stroke="#00ADD8" stroke-width="2" transform="rotate(-5 24 28)"/>
+                        <path d="M8 28 Q16 16 30 22 Q38 18 42 22" stroke="#00ADD8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                        <circle cx="39" cy="21" r="2.5" fill="#00ADD8"/>
+                        <circle cx="39.5" cy="20.5" r="1" fill="white"/>
+                        <path d="M20 34 Q24 38 30 34" stroke="#00ADD8" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <span>Dolphin</span>
+                </div>
+                <!-- Butterfly icon remains but we'll feature it centrally -->
+                <div class="animal-icon-card" title="Butterfly">
+                    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <ellipse cx="24" cy="28" rx="2.5" ry="7" fill="#00ADD8" opacity="0.6"/>
+                        <path d="M24 26 Q10 14 6 24 Q10 32 24 26" fill="#00ADD830" stroke="#00ADD8" stroke-width="1.5"/>
+                        <path d="M24 26 Q38 14 42 24 Q38 32 24 26" fill="#00ADD820" stroke="#00ADD8" stroke-width="1.5"/>
+                        <circle cx="20" cy="20" r="2" fill="#00d8c8" opacity="0.7"/>
+                        <circle cx="28" cy="20" r="2" fill="#00d8c8" opacity="0.7"/>
+                        <path d="M24 28 L22 38 M24 28 L26 38" stroke="#00ADD8" stroke-width="1" stroke-linecap="round"/>
+                    </svg>
+                    <span>Butterfly</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+        <div class="section-label">Core Capabilities</div>
+        <h2 class="section-title">Everything You Need to Animate</h2>
+        <p class="section-subtitle">
+            From skeletal rigging to wing dynamics — AnimaClaw handles the heavy lifting
+            so you can focus on creative storytelling.
+        </p>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+                </div>
+                <h3>AI Skeletal Rigging</h3>
+                <p>Auto-detect bone structures from any animal image. Our Gopher-powered AI builds production-ready rigs in under 3 seconds.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </div>
+                <h3>Motion Library</h3>
+                <p>Access 5,000+ pre-built animal motion clips — flutters, gallops, flights, swims — all captured from real wildlife reference.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <h3>Real-Time Preview</h3>
+                <p>See your animated butterfly or beast come alive instantly. Adjust timing, weight, and secondary motion on the fly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                </div>
+                <h3>Export Anywhere</h3>
+                <p>Export to FBX, GLTF, USD, or video formats. Seamless pipeline integration with Blender, Maya, Unreal, and Unity.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </div>
+                <h3>Fur & Feather Dynamics</h3>
+                <p>Procedural fur, feathers, and scale simulations that respond naturally to wind, gravity, and character movement.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="#00ADD8" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <h3>Team Collaboration</h3>
+                <p>Share projects, leave frame-accurate comments, and co-animate in real time with your entire creative team.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Showcase Section – Central Butterfly like OpenClaw focal -->
+    <section class="section" id="showcase">
+        <div class="section-label">Live Previews</div>
+        <h2 class="section-title">Meet the Monarch</h2>
+        <p class="section-subtitle">
+            Our AI breathes life into a single butterfly. Hover to feel the motion — every wingbeat is procedurally generated.
+        </p>
+        <div class="showcase-area">
+            <div class="butterfly-central">
+                <!-- Detailed Butterfly SVG, Gopher-blue themed -->
+                <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Left upper wing -->
+                    <path d="M60 55 Q30 15 15 30 Q10 45 35 55 Q30 65 15 70 Q10 85 30 90 Q45 85 60 65" 
+                          fill="url(#wingGradientLeft)" stroke="#00ADD8" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Right upper wing -->
+                    <path d="M60 55 Q90 15 105 30 Q110 45 85 55 Q90 65 105 70 Q110 85 90 90 Q75 85 60 65" 
+                          fill="url(#wingGradientRight)" stroke="#00ADD8" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Left lower wing -->
+                    <path d="M60 65 Q45 85 35 100 Q40 110 55 105 Q65 95 60 75" 
+                          fill="url(#wingGradientLeftLower)" stroke="#00ADD8" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Right lower wing -->
+                    <path d="M60 65 Q75 85 85 100 Q80 110 65 105 Q55 95 60 75" 
+                          fill="url(#wingGradientRightLower)" stroke="#00ADD8" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Wing patterns (decorative) -->
+                    <circle cx="38" cy="42" r="5" fill="white" opacity="0.3"/>
+                    <circle cx="82" cy="42" r="5" fill="white" opacity="0.3"/>
+                    <circle cx="30" cy="55" r="3.5" fill="white" opacity="0.25"/>
+                    <circle cx="90" cy="55" r="3.5" fill="white" opacity="0.25"/>
+                    <circle cx="42" cy="78" r="3" fill="white" opacity="0.2"/>
+                    <circle cx="78" cy="78" r="3" fill="white" opacity="0.2"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="60" rx="4" ry="14" fill="#00ADD8" stroke="#00c8f0" stroke-width="2"/>
+                    <!-- Antennae -->
+                    <path d="M58 48 Q50 30 42 34" stroke="#00ADD8" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M62 48 Q70 30 78 34" stroke="#00ADD8" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <circle cx="40" cy="33" r="2.5" fill="#00d8c8"/>
+                    <circle cx="80" cy="33" r="2.5" fill="#00d8c8"/>
+                    <!-- Gradient definitions -->
+                    <defs>
+                        <radialGradient id="wingGradientLeft" cx="0%" cy="0%">
+                            <stop offset="0%" stop-color="#00ADD8" stop-opacity="0.6"/>
+                            <stop offset="100%" stop-color="#00ADD8" stop-opacity="0.1"/>
+                        </radialGradient>
+                        <radialGradient id="wingGradientRight" cx="100%" cy="0%">
+                            <stop offset="0%" stop-color="#00ADD8" stop-opacity="0.6"/>
+                            <stop offset="100%" stop-color="#00ADD8" stop-opacity="0.1"/>
+                        </radialGradient>
+                        <radialGradient id="wingGradientLeftLower" cx="0%" cy="100%">
+                            <stop offset="0%" stop-color="#00ADD8" stop-opacity="0.5"/>
+                            <stop offset="100%" stop-color="#00ADD8" stop-opacity="0.05"/>
+                        </radialGradient>
+                        <radialGradient id="wingGradientRightLower" cx="100%" cy="100%">
+                            <stop offset="0%" stop-color="#00ADD8" stop-opacity="0.5"/>
+                            <stop offset="100%" stop-color="#00ADD8" stop-opacity="0.05"/>
+                        </radialGradient>
+                    </defs>
+                </svg>
+            </div>
+            <p style="margin-top:1.5rem; color:var(--text-secondary); font-weight:500; position:relative; z-index:1;">
+                ✦ AI-generated wing cycle — every flap is unique ✦
+            </p>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section" id="how-it-works">
+        <div class="section-label">Workflow</div>
+        <h2 class="section-title">From Sketch to Motion in 3 Steps</h2>
+        <p class="section-subtitle">
+            AnimaClaw's bite-sized pipeline makes animal animation accessible to everyone.
+        </p>
+        <div class="features-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+            <div class="feature-card" style="text-align:center;">
+                <div style="font-size:3rem;font-weight:900;color:#00ADD820;line-height:1;">01</div>
+                <h3>Upload or Sketch</h3>
+                <p>Drop in a photo, drawing, or 3D model of any animal. Our AI identifies the species and maps its anatomy instantly.</p>
+            </div>
+            <div class="feature-card" style="text-align:center;">
+                <div style="font-size:3rem;font-weight:900;color:#00ADD820;line-height:1;">02</div>
+                <h3>Choose a Motion</h3>
+                <p>Pick from thousands of natural motion presets or describe what you want in plain English. "A butterfly emerging from its cocoon."</p>
+            </div>
+            <div class="feature-card" style="text-align:center;">
+                <div style="font-size:3rem;font-weight:900;color:#00ADD820;line-height:1;">03</div>
+                <h3>Export & Use</h3>
+                <p>Download your animated creature in the format you need. Ready for games, films, or your next viral social post.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section" id="cta">
+        <div class="cta-card">
+            <h2>Ready to Animate Your First Creature?</h2>
+            <p>
+                Join 40,000+ animators, game developers, and storytellers who are already
+                using AnimaClaw to bring butterflies—and countless other animals—to life. Free to start.
+            </p>
+            <a href="#" class="btn btn-primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                Get Started Free
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-links">
+            <a href="#">About</a>
+            <a href="#">Blog</a>
+            <a href="#">Docs</a>
+            <a href="#">Privacy</a>
+            <a href="#">Terms</a>
+            <a href="#">Contact</a>
+        </div>
+        <p>&copy; 2026 <strong>AnimaClaw</strong> — Built with <span style="color:#00ADD8;">Gopher Blue</span> &amp; TypeScript. All rights reserved.</p>
+        <p style="font-size:0.75rem;margin-top:0.3rem;">Powered by Bite.js modular architecture.</p>
+    </footer>
+
+    <!-- TypeScript / Bite.js modular architecture -->
+    <script type="module">
+        "use strict";
+
+        const ParticlesModule = (() => {
+            const container = document.getElementById('particles');
+            const PARTICLE_COUNT = 35;
+            const COLORS = ['#00ADD8', '#00d8c8', '#7dd8f0', '#00c8f0', '#00e0c0'];
+
+            function createParticle() {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                const size = Math.random() * 4 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+                particle.style.animationDuration = `${Math.random() * 12 + 10}s`;
+                particle.style.animationDelay = `${Math.random() * 8}s`;
+                particle.style.boxShadow = `0 0 ${size * 3}px ${particle.style.background}`;
+                container.appendChild(particle);
+
+                const duration = parseFloat(particle.style.animationDuration) + parseFloat(particle.style.animationDelay);
+                setTimeout(() => {
+                    if (particle.parentNode) particle.parentNode.removeChild(particle);
+                }, duration * 1000 + 500);
+            }
+
+            function replenishLoop() {
+                const currentCount = container.children.length;
+                if (currentCount < PARTICLE_COUNT) {
+                    const toCreate = PARTICLE_COUNT - currentCount;
+                    for (let i = 0; i < Math.min(toCreate, 5); i++) {
+                        createParticle();
+                    }
+                }
+            }
+
+            function init() {
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    createParticle();
+                }
+                setInterval(replenishLoop, 3000);
+            }
+
+            return { init };
+        })();
+
+        const NavigationModule = (() => {
+            const navbar = document.getElementById('navbar');
+            const mobileToggle = document.getElementById('mobileToggle');
+            const navLinks = document.getElementById('navLinks');
+            const allNavLinks = navLinks.querySelectorAll('a');
+            let isMenuOpen = false;
+
+            function onScroll() {
+                if (window.scrollY > 50) {
+                    navbar.classList.add('scrolled');
+                } else {
+                    navbar.classList.remove('scrolled');
+                }
+            }
+
+            function toggleMenu() {
+                isMenuOpen = !isMenuOpen;
+                navLinks.classList.toggle('open', isMenuOpen);
+                mobileToggle.classList.toggle('active', isMenuOpen);
+                document.body.style.overflow = isMenuOpen ? 'hidden' : '';
+            }
+
+            function closeMenu() {
+                if (isMenuOpen) {
+                    isMenuOpen = false;
+                    navLinks.classList.remove('open');
+                    mobileToggle.classList.remove('active');
+                    document.body.style.overflow = '';
+                }
+            }
+
+            function init() {
+                window.addEventListener('scroll', onScroll, { passive: true });
+                onScroll();
+                mobileToggle.addEventListener('click', toggleMenu);
+                allNavLinks.forEach(link => {
+                    link.addEventListener('click', () => {
+                        setTimeout(closeMenu, 150);
+                    });
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') closeMenu();
+                });
+                document.addEventListener('click', (e) => {
+                    if (isMenuOpen && !navLinks.contains(e.target) && !mobileToggle.contains(e.target)) {
+                        closeMenu();
+                    }
+                });
+            }
+
+            return { init, closeMenu };
+        })();
+
+        const ScrollRevealModule = (() => {
+            const observerOptions = {
+                threshold: 0.15,
+                rootMargin: '0px 0px -50px 0px',
+            };
+
+            function init() {
+                const revealElements = document.querySelectorAll('.feature-card, .butterfly-central, .animal-icon-card, .cta-card');
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach((entry, index) => {
+                        if (entry.isIntersecting) {
+                            const delay = index * 60;
+                            setTimeout(() => {
+                                entry.target.style.opacity = '1';
+                                entry.target.style.transform = 'translateY(0)';
+                            }, delay);
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, observerOptions);
+
+                revealElements.forEach((el) => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(40px)';
+                    el.style.transition = 'opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1), transform 0.7s cubic-bezier(0.4, 0, 0.2, 1)';
+                    observer.observe(el);
+                });
+
+                setTimeout(() => {
+                    revealElements.forEach((el) => {
+                        const rect = el.getBoundingClientRect();
+                        if (rect.top < window.innerHeight && rect.bottom > 0) {
+                            el.style.opacity = '1';
+                            el.style.transform = 'translateY(0)';
+                        }
+                    });
+                }, 300);
+            }
+
+            return { init };
+        })();
+
+        const ShowcaseHoverModule = (() => {
+            function init() {
+                const butterfly = document.querySelector('.butterfly-central');
+                if (butterfly) {
+                    butterfly.addEventListener('mouseenter', () => {
+                        butterfly.style.animationPlayState = 'paused';
+                    });
+                    butterfly.addEventListener('mouseleave', () => {
+                        butterfly.style.animationPlayState = 'running';
+                    });
+                }
+            }
+            return { init };
+        })();
+
+        const SmoothScrollModule = (() => {
+            function init() {
+                document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                    anchor.addEventListener('click', function(e) {
+                        const href = this.getAttribute('href');
+                        if (href === '#') return;
+                        const target = document.querySelector(href);
+                        if (target) {
+                            e.preventDefault();
+                            const navHeight = document.getElementById('navbar').offsetHeight;
+                            const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - navHeight - 20;
+                            window.scrollTo({
+                                top: targetPosition,
+                                behavior: 'smooth',
+                            });
+                        }
+                    });
+                });
+            }
+            return { init };
+        })();
+
+        const AnimalIconAnimatorModule = (() => {
+            function init() {
+                const cards = document.querySelectorAll('.animal-icon-card');
+                cards.forEach((card, index) => {
+                    const floatDuration = 2.5 + (index * 0.4);
+                    card.style.animation = `iconFloat ${floatDuration}s ease-in-out infinite`;
+                    card.style.animationDelay = `${index * 0.25}s`;
+                });
+
+                if (!document.getElementById('icon-float-keyframes')) {
+                    const styleEl = document.createElement('style');
+                    styleEl.id = 'icon-float-keyframes';
+                    styleEl.textContent = `
+                            @keyframes iconFloat {
+                                0%, 100% { transform: translateY(0); }
+                                50% { transform: translateY(-6px); }
+                            }
+                        `;
+                    document.head.appendChild(styleEl);
+                }
+            }
+            return { init };
+        })();
+
+        const TypeWriterModule = (() => {
+            function init() {
+                const badge = document.querySelector('.hero-badge');
+                if (!badge) return;
+                const dot = badge.querySelector('.dot');
+                if (!dot) return;
+
+                let pulseIntensity = 1;
+                setInterval(() => {
+                    pulseIntensity = 0.5 + Math.random() * 1.5;
+                    dot.style.boxShadow = `0 0 ${8 * pulseIntensity}px var(--gopher-blue), 0 0 ${20 * pulseIntensity}px var(--gopher-blue)`;
+                }, 2000);
+            }
+            return { init };
+        })();
+
+        function bootstrapApp() {
+            console.log('%c🐾 AnimaClaw %cinitialized',
+                'color:#00ADD8;font-weight:bold;font-size:1.2em;',
+                'color:#a0b4c4;');
+            console.log('%c   Bite.js %cmodular architecture active',
+                'color:#00d8c8;font-weight:bold;',
+                'color:#6b7d8e;');
+            console.log('%c   Gopher Blue %c#00ADD8 %c■',
+                'color:#00ADD8;',
+                'color:#a0b4c4;',
+                'background:#00ADD8;color:#00ADD8;font-size:1em;');
+
+            ParticlesModule.init();
+            NavigationModule.init();
+            ScrollRevealModule.init();
+            ShowcaseHoverModule.init();
+            SmoothScrollModule.init();
+            AnimalIconAnimatorModule.init();
+            TypeWriterModule.init();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "butterclaw",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "build:web": "pnpm --filter web build",
+    "dev:cli": "pnpm --filter cli dev",
+    "build:cli": "pnpm --filter cli build"
+  }
+}
